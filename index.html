@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>口腔医学文献追踪系统</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --primary: #1a73e8;
+  --primary-light: #e8f0fe;
+  --primary-dark: #1557b0;
+  --bg: #f8f9fa;
+  --card: #ffffff;
+  --text: #202124;
+  --text-secondary: #5f6368;
+  --border: #dadce0;
+  --success: #0d904f;
+  --warning: #e37400;
+  --danger: #c5221f;
+  --shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,0.12);
+  --radius: 8px;
+}
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+
+/* Header */
+.header { background: linear-gradient(135deg, var(--primary), #4285f4); color: white; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow); }
+.header h1 { font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.header-actions { display: flex; gap: 8px; }
+.btn { padding: 8px 16px; border: none; border-radius: var(--radius); cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+.btn-primary { background: white; color: var(--primary); }
+.btn-primary:hover { background: #f0f0f0; }
+.btn-secondary { background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); }
+.btn-secondary:hover { background: rgba(255,255,255,0.3); }
+.btn-success { background: var(--success); color: white; }
+.btn-success:hover { background: #0b7b43; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-danger:hover { opacity: 0.9; }
+.btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--border); }
+.btn-outline:hover { background: var(--primary-light); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Layout */
+.container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+/* Settings Panel */
+.settings-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 200; }
+.settings-overlay.active { display: flex; justify-content: center; align-items: flex-start; padding-top: 60px; }
+.settings-panel { background: white; border-radius: 12px; width: 640px; max-height: 80vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+.settings-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.settings-header h2 { font-size: 18px; }
+.settings-body { padding: 24px; }
+.form-group { margin-bottom: 20px; }
+.form-group label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; color: var(--text); }
+.form-group .hint { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+select, input[type="text"], input[type="password"], textarea {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px;
+  font-size: 14px; transition: border-color 0.2s; font-family: inherit;
+}
+select:focus, input:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-light); }
+.form-row { display: flex; gap: 16px; }
+.form-row > * { flex: 1; }
+
+/* Search Bar */
+.search-bar { background: white; border-radius: var(--radius); padding: 16px 20px; margin-bottom: 20px; box-shadow: var(--shadow); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.search-bar .period-select { min-width: 120px; }
+.search-info { font-size: 13px; color: var(--text-secondary); flex: 1; }
+.search-progress { width: 100%; margin-top: 8px; display: none; }
+.progress-bar { height: 4px; background: #e0e0e0; border-radius: 2px; overflow: hidden; }
+.progress-bar-fill { height: 100%; background: var(--primary); border-radius: 2px; transition: width 0.3s; width: 0%; }
+.progress-text { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+
+/* Stats */
+.stats { display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.stat-card { background: white; border-radius: var(--radius); padding: 16px 20px; box-shadow: var(--shadow); flex: 1; min-width: 150px; }
+.stat-card .number { font-size: 28px; font-weight: 700; color: var(--primary); }
+.stat-card .label { font-size: 13px; color: var(--text-secondary); }
+
+/* Journal Filter */
+.journal-filter { background: white; border-radius: var(--radius); padding: 16px 20px; margin-bottom: 20px; box-shadow: var(--shadow); }
+.journal-filter h3 { font-size: 14px; margin-bottom: 10px; color: var(--text-secondary); }
+.journal-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.journal-tag { padding: 4px 12px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 1px solid var(--border); background: white; transition: all 0.2s; }
+.journal-tag.active { background: var(--primary); color: white; border-color: var(--primary); }
+.journal-tag .count { margin-left: 4px; opacity: 0.7; }
+
+/* Article Cards */
+.articles-section { margin-bottom: 20px; }
+.articles-section h2 { font-size: 16px; padding: 12px 0; border-bottom: 2px solid var(--primary); margin-bottom: 12px; color: var(--primary); }
+.article-card { background: white; border-radius: var(--radius); padding: 20px; margin-bottom: 12px; box-shadow: var(--shadow); border-left: 4px solid var(--primary); transition: box-shadow 0.2s; }
+.article-card:hover { box-shadow: var(--shadow-lg); }
+.article-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+.article-title-cn { font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; }
+.article-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--text-secondary); margin-bottom: 12px; }
+.article-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.article-abstract { font-size: 14px; line-height: 1.7; color: var(--text); margin-bottom: 12px; }
+.article-abstract.collapsed { max-height: 100px; overflow: hidden; position: relative; }
+.article-abstract.collapsed::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 40px; background: linear-gradient(transparent, white); }
+.article-keywords { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.keyword-tag { padding: 2px 10px; background: var(--primary-light); color: var(--primary); border-radius: 12px; font-size: 12px; }
+.article-actions { display: flex; gap: 8px; }
+.expand-btn { font-size: 13px; color: var(--primary); cursor: pointer; background: none; border: none; padding: 4px 0; }
+.expand-btn:hover { text-decoration: underline; }
+
+/* AI Analysis Section */
+.ai-analysis { background: #f0f7ff; border-radius: 6px; padding: 16px; margin-top: 12px; display: none; }
+.ai-analysis.active { display: block; }
+.ai-analysis h4 { font-size: 14px; color: var(--primary); margin-bottom: 8px; }
+.ai-analysis .method-summary { font-size: 14px; line-height: 1.7; margin-bottom: 12px; }
+.glossary-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.glossary-table th { background: var(--primary); color: white; padding: 8px 12px; text-align: left; }
+.glossary-table td { padding: 6px 12px; border-bottom: 1px solid var(--border); }
+.glossary-table tr:hover td { background: var(--primary-light); }
+
+/* Chinese Journal Links */
+.cn-journal-section { background: white; border-radius: var(--radius); padding: 20px; margin-bottom: 20px; box-shadow: var(--shadow); }
+.cn-journal-section h3 { font-size: 16px; margin-bottom: 12px; color: var(--text); }
+.cn-journal-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.cn-link-card { padding: 12px 16px; border: 1px solid var(--border); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; }
+.cn-link-card .name { font-size: 14px; font-weight: 500; }
+.cn-link-card a { font-size: 13px; color: var(--primary); text-decoration: none; }
+.cn-link-card a:hover { text-decoration: underline; }
+
+/* Glossary Overlay */
+.glossary-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 200; }
+.glossary-overlay.active { display: flex; justify-content: center; align-items: flex-start; padding-top: 60px; }
+.glossary-panel { background: white; border-radius: 12px; width: 720px; max-height: 80vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+.glossary-panel .glossary-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.glossary-panel .glossary-header h3 { font-size: 18px; margin: 0; }
+.glossary-panel .glossary-body { padding: 24px; }
+.glossary-empty { text-align: center; padding: 40px 20px; color: var(--text-secondary); }
+
+/* Loading & Empty States */
+.loading { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
+.loading .spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.empty-state { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
+.empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+
+/* Toast */
+.toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 300; }
+.toast { padding: 12px 20px; border-radius: 8px; color: white; font-size: 14px; margin-top: 8px; box-shadow: var(--shadow-lg); animation: slideIn 0.3s ease; }
+.toast.success { background: var(--success); }
+.toast.error { background: var(--danger); }
+.toast.info { background: var(--primary); }
+@keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .container { padding: 12px; }
+  .form-row { flex-direction: column; }
+  .search-bar { flex-direction: column; }
+  .stats { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <h1>&#128218; 口腔医学文献追踪系统</h1>
+  <div class="header-actions">
+    <button class="btn btn-secondary" onclick="showGlossary()">&#128209; 术语对照表</button>
+    <button class="btn btn-secondary" onclick="exportMarkdown()">&#128229; 导出报告</button>
+    <button class="btn btn-primary" onclick="openSettings()">&#9881;&#65039; 设置</button>
+  </div>
+</div>
+
+<!-- Settings Overlay -->
+<div class="settings-overlay" id="settingsOverlay">
+  <div class="settings-panel">
+    <div class="settings-header">
+      <h2>系统设置</h2>
+      <button class="btn btn-outline" onclick="closeSettings()">关闭</button>
+    </div>
+    <div class="settings-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>AI 模型</label>
+          <select id="aiModel" onchange="onModelChange()">
+            <option value="deepseek">DeepSeek</option>
+            <option value="qwen">通义千问 (Qwen)</option>
+            <option value="kimi">Kimi (Moonshot)</option>
+            <option value="glm">智谱 GLM</option>
+            <option value="minimax">MiniMax</option>
+            <option value="doubao">豆包 (Doubao)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>模型名称（可选）</label>
+          <input type="text" id="modelName" placeholder="留空使用默认模型">
+          <div class="hint" id="modelHint">默认: deepseek-chat</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>API Key</label>
+        <input type="password" id="apiKey" placeholder="输入你的 API Key">
+        <div class="hint">Key 仅保存在浏览器本地，不会上传至任何服务器</div>
+      </div>
+      <div class="form-group">
+        <label>API Base URL（可选，高级用户）</label>
+        <input type="text" id="apiBaseUrl" placeholder="留空使用默认地址">
+        <div class="hint" id="urlHint">默认: https://api.deepseek.com/v1</div>
+      </div>
+      <div class="form-group">
+        <label>豆包模型 Endpoint ID（仅豆包需要）</label>
+        <input type="text" id="doubaoEndpoint" placeholder="ep-xxxxxxxx">
+        <div class="hint">在火山引擎控制台获取</div>
+      </div>
+      <div class="form-group">
+        <label>期刊列表</label>
+        <textarea id="journalList" rows="12" placeholder="每行一个期刊名称"></textarea>
+        <div class="hint">每行一个期刊名称，支持英文和中文期刊</div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-outline" onclick="resetJournals()">恢复默认期刊</button>
+        <button class="btn btn-success" onclick="saveSettings()">保存设置</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="container">
+  <!-- Search Bar -->
+  <div class="search-bar">
+    <select id="timePeriod" class="period-select">
+      <option value="1">过去 1 天</option>
+      <option value="3">过去 3 天</option>
+      <option value="7" selected>过去 1 周</option>
+      <option value="30">过去 1 月</option>
+    </select>
+    <button class="btn btn-success" id="searchBtn" onclick="startSearch()">&#128269; 开始检索</button>
+    <button class="btn btn-danger" id="stopBtn" onclick="stopSearch()" style="display:none">&#9632; 停止</button>
+    <div class="search-info" id="searchInfo">配置API Key后点击开始检索</div>
+    <div class="search-progress" id="searchProgress">
+      <div class="progress-bar"><div class="progress-bar-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText"></div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats" id="statsSection" style="display:none">
+    <div class="stat-card">
+      <div class="number" id="statTotal">0</div>
+      <div class="label">检索到的文献</div>
+    </div>
+    <div class="stat-card">
+      <div class="number" id="statJournals">0</div>
+      <div class="label">涵盖期刊</div>
+    </div>
+    <div class="stat-card">
+      <div class="number" id="statAnalyzed">0</div>
+      <div class="label">AI已分析</div>
+    </div>
+    <div class="stat-card">
+      <div class="number" id="statTerms">0</div>
+      <div class="label">专业术语</div>
+    </div>
+  </div>
+
+  <!-- Journal Filter -->
+  <div class="journal-filter" id="journalFilter" style="display:none">
+    <h3>按期刊筛选</h3>
+    <div class="journal-tags" id="journalTags"></div>
+  </div>
+
+  <!-- Chinese Journal Links -->
+  <div class="cn-journal-section" id="cnJournalSection" style="display:none">
+    <h3>&#127464;&#127475; 中文期刊（需手动查看）</h3>
+    <div class="cn-journal-links" id="cnJournalLinks"></div>
+  </div>
+
+  <!-- Results -->
+  <div id="resultsArea">
+    <div class="empty-state">
+      <div class="icon">&#128218;</div>
+      <h3>口腔医学文献追踪系统</h3>
+      <p style="margin-top:8px">点击「开始检索」获取最新口腔医学文献</p>
+      <p style="margin-top:4px;font-size:13px;color:var(--text-secondary)">首次使用请先在设置中配置 AI 模型的 API Key</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- Glossary Overlay -->
+<div class="glossary-overlay" id="glossaryOverlay">
+  <div class="glossary-panel">
+    <div class="glossary-header">
+      <h3>&#128209; 专业名词中英文对照表</h3>
+      <button class="btn btn-outline" onclick="closeGlossary()">关闭</button>
+    </div>
+    <div class="glossary-body">
+      <table class="glossary-table" id="glossaryTable">
+        <thead><tr><th>英文</th><th>中文</th><th>来源期刊</th></tr></thead>
+        <tbody id="glossaryBody"></tbody>
+      </table>
+      <div class="glossary-empty" id="glossaryEmpty" style="display:none">暂无术语，请先进行AI分析</div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ============ Configuration ============
+const DEFAULT_JOURNALS = [
+  "International Journal of Oral Science",
+  "Journal of Dentistry",
+  "Clinical Oral Implants Research",
+  "Clinical Implant Dentistry and Related Research",
+  "Oral Oncology",
+  "Journal of Clinical Periodontology",
+  "Journal of Dental Research",
+  "Journal of Prosthodontic Research",
+  "Periodontology 2000",
+  "Journal of Periodontal Research",
+  "Journal of Periodontology",
+  "Journal of Endodontics",
+  "International Endodontic Journal",
+  "Dental Materials"
+];
+
+const CN_JOURNALS = [
+  { name: "实用口腔医学杂志", cnki: "https://navi.cnki.net/knavi/journals/SYKO/detail", wanfang: "https://d.wanfangdata.com.cn/periodical/syqkyx" },
+  { name: "中华口腔医学杂志", cnki: "https://navi.cnki.net/knavi/journals/ZHKQ/detail", wanfang: "https://d.wanfangdata.com.cn/periodical/zhkqyx" },
+  { name: "口腔医学研究", cnki: "https://navi.cnki.net/knavi/journals/KQYZ/detail", wanfang: "https://d.wanfangdata.com.cn/periodical/kqyxyj" },
+  { name: "华西口腔医学杂志", cnki: "https://navi.cnki.net/knavi/journals/HXKQ/detail", wanfang: "https://d.wanfangdata.com.cn/periodical/hxkqyxzz" }
+];
+
+const MODEL_CONFIG = {
+  deepseek: { name: "DeepSeek", url: "https://api.deepseek.com/v1", model: "deepseek-chat" },
+  qwen: { name: "Qwen", url: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus" },
+  kimi: { name: "Kimi", url: "https://api.moonshot.cn/v1", model: "moonshot-v1-8k" },
+  glm: { name: "GLM", url: "https://open.bigmodel.cn/api/paas/v4", model: "glm-4-flash" },
+  minimax: { name: "MiniMax", url: "https://api.minimax.chat/v1/text/chatcompletion_v2", model: "MiniMax-Text-01" },
+  doubao: { name: "Doubao", url: "https://ark.cn-beijing.volces.com/api/v3", model: "" }
+};
+
+// ============ State ============
+let articles = [];
+let glossaryTerms = {};
+let searchAborted = false;
+let currentFilter = "all";
+let analyzedCount = 0;
+
+// ============ Settings ============
+function loadSettings() {
+  const s = JSON.parse(localStorage.getItem('dental_lit_settings') || '{}');
+  document.getElementById('aiModel').value = s.aiModel || 'deepseek';
+  document.getElementById('apiKey').value = s.apiKey || '';
+  document.getElementById('modelName').value = s.modelName || '';
+  document.getElementById('apiBaseUrl').value = s.apiBaseUrl || '';
+  document.getElementById('doubaoEndpoint').value = s.doubaoEndpoint || '';
+  document.getElementById('journalList').value = (s.journals || DEFAULT_JOURNALS).join('\n');
+  onModelChange();
+}
+
+function saveSettings() {
+  const journals = document.getElementById('journalList').value.split('\n').map(j => j.trim()).filter(Boolean);
+  const settings = {
+    aiModel: document.getElementById('aiModel').value,
+    apiKey: document.getElementById('apiKey').value,
+    modelName: document.getElementById('modelName').value,
+    apiBaseUrl: document.getElementById('apiBaseUrl').value,
+    doubaoEndpoint: document.getElementById('doubaoEndpoint').value,
+    journals: journals.length > 0 ? journals : DEFAULT_JOURNALS
+  };
+  localStorage.setItem('dental_lit_settings', JSON.stringify(settings));
+  showToast('设置已保存', 'success');
+  closeSettings();
+}
+
+function getSettings() {
+  return JSON.parse(localStorage.getItem('dental_lit_settings') || '{}');
+}
+
+function resetJournals() {
+  document.getElementById('journalList').value = DEFAULT_JOURNALS.join('\n');
+}
+
+function onModelChange() {
+  const model = document.getElementById('aiModel').value;
+  const cfg = MODEL_CONFIG[model];
+  document.getElementById('modelHint').textContent = '默认: ' + (cfg.model || '需要填写 Endpoint ID');
+  document.getElementById('urlHint').textContent = '默认: ' + cfg.url;
+  document.getElementById('doubaoEndpoint').parentElement.style.display = model === 'doubao' ? 'block' : 'none';
+}
+
+function openSettings() { document.getElementById('settingsOverlay').classList.add('active'); }
+function closeSettings() { document.getElementById('settingsOverlay').classList.remove('active'); }
+
+// ============ PubMed API ============
+async function searchPubMed(journal, dateFrom, dateTo) {
+  const query = `"${journal}"[Journal] AND ("${dateFrom}"[Date - Publication] : "${dateTo}"[Date - Publication])`;
+  const searchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=${encodeURIComponent(query)}&retmax=50&retmode=json`;
+
+  const resp = await fetch(searchUrl);
+  if (!resp.ok) throw new Error(`PubMed search failed: ${resp.status}`);
+  const data = await resp.json();
+  const ids = data.esearchresult?.idlist || [];
+  if (ids.length === 0) return [];
+
+  // Fetch details
+  const fetchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=${ids.join(',')}&retmode=xml`;
+  const fetchResp = await fetch(fetchUrl);
+  if (!fetchResp.ok) throw new Error(`PubMed fetch failed: ${fetchResp.status}`);
+  const xmlText = await fetchResp.text();
+  return parsePubMedXml(xmlText, journal);
+}
+
+function parsePubMedXml(xmlText, journalHint) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(xmlText, 'text/xml');
+  const articleNodes = doc.querySelectorAll('PubmedArticle');
+  const results = [];
+
+  articleNodes.forEach(node => {
+    const pmid = node.querySelector('PMID')?.textContent || '';
+    const titleNode = node.querySelector('ArticleTitle');
+    const title = titleNode?.textContent || 'No title';
+    const abstractTexts = node.querySelectorAll('AbstractText');
+    let abstract = '';
+    abstractTexts.forEach(at => {
+      const label = at.getAttribute('Label');
+      if (label) abstract += `**${label}**: `;
+      abstract += at.textContent + '\n\n';
+    });
+    abstract = abstract.trim() || 'No abstract available';
+
+    const authors = [];
+    node.querySelectorAll('Author').forEach(a => {
+      const last = a.querySelector('LastName')?.textContent || '';
+      const fore = a.querySelector('ForeName')?.textContent || '';
+      if (last) authors.push(`${last} ${fore}`.trim());
+    });
+
+    const journal = node.querySelector('Journal Title')?.textContent
+      || node.querySelector('ISOAbbreviation')?.textContent
+      || journalHint;
+    const journalFull = node.querySelector('MedlineJournalInfo JournalTitle')?.textContent || journal;
+
+    // Try to get full journal name from MedlineTA
+    const medlineTA = node.querySelector('MedlineTA')?.textContent || '';
+
+    const year = node.querySelector('PubDate Year')?.textContent
+      || node.querySelector('PubDate MedlineDate')?.textContent || '';
+    const month = node.querySelector('PubDate Month')?.textContent || '';
+    const day = node.querySelector('PubDate Day')?.textContent || '';
+    const pubDate = [year, month, day].filter(Boolean).join('-');
+
+    const keywords = [];
+    node.querySelectorAll('Keyword').forEach(kw => {
+      keywords.push(kw.textContent);
+    });
+
+    const doi = (() => {
+      const ids = node.querySelectorAll('ArticleId');
+      for (const id of ids) {
+        if (id.getAttribute('IdType') === 'doi') return id.textContent;
+      }
+      return '';
+    })();
+
+    results.push({
+      pmid, title, titleCn: '', abstract, authors: authors.slice(0, 10),
+      journal: medlineTA || journalFull || journalHint,
+      pubDate, keywords, doi,
+      methodSummary: '', glossary: [], analyzed: false
+    });
+  });
+
+  return results;
+}
+
+// ============ AI Analysis ============
+async function callLLM(prompt, systemPrompt) {
+  const s = getSettings();
+  const modelKey = s.aiModel || 'deepseek';
+  const cfg = MODEL_CONFIG[modelKey];
+  const apiKey = s.apiKey;
+  if (!apiKey) throw new Error('请先配置 API Key');
+
+  let baseUrl = s.apiBaseUrl || cfg.url;
+  let model = s.modelName || cfg.model;
+  let url = baseUrl.replace(/\/$/, '') + '/chat/completions';
+
+  // Special handling for doubao
+  if (modelKey === 'doubao') {
+    model = s.doubaoEndpoint || model;
+    if (!model) throw new Error('豆包模型需要配置 Endpoint ID');
+  }
+
+  // Special handling for minimax (different endpoint structure)
+  if (modelKey === 'minimax') {
+    url = baseUrl.includes('chatcompletion') ? baseUrl : baseUrl.replace(/\/$/, '') + '/chat/completions';
+  }
+
+  const body = {
+    model: model,
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: prompt }
+    ],
+    temperature: 0.3,
+    max_tokens: 2000
+  };
+
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`
+    },
+    body: JSON.stringify(body)
+  });
+
+  if (!resp.ok) {
+    const err = await resp.text();
+    throw new Error(`LLM API error (${resp.status}): ${err.substring(0, 200)}`);
+  }
+
+  const data = await resp.json();
+  return data.choices?.[0]?.message?.content || '';
+}
+
+async function analyzeArticle(article) {
+  const systemPrompt = `你是一位口腔医学文献分析专家。请根据提供的论文信息进行分析。
+请严格按照以下JSON格式返回结果（不要包含markdown代码块标记）：
+{
+  "titleCn": "中文标题翻译",
+  "methodSummary": "主要内容和研究方法概要（2-3句话，中文）",
+  "glossary": [{"en": "English term", "cn": "中文术语"}, ...]
+}
+
+注意：
+- glossary中只需包含口腔医学相关的专业术语（5-10个）
+- methodSummary应概括研究目的、方法和主要发现`;
+
+  const userPrompt = `请分析以下口腔医学论文：
+
+标题: ${article.title}
+期刊: ${article.journal}
+关键词: ${article.keywords.join(', ')}
+摘要: ${article.abstract}`;
+
+  const result = await callLLM(userPrompt, systemPrompt);
+
+  // Parse JSON from response
+  try {
+    const cleaned = result.replace(/```json?\n?/g, '').replace(/```/g, '').trim();
+    const parsed = JSON.parse(cleaned);
+    return parsed;
+  } catch (e) {
+    // Try to extract JSON from the text
+    const match = result.match(/\{[\s\S]*\}/);
+    if (match) {
+      try { return JSON.parse(match[0]); } catch (e2) { /* fall through */ }
+    }
+    return { titleCn: '', methodSummary: '解析失败: ' + result.substring(0, 100), glossary: [] };
+  }
+}
+
+// ============ Main Search ============
+async function startSearch() {
+  const s = getSettings();
+  const journals = s.journals || DEFAULT_JOURNALS;
+  const days = parseInt(document.getElementById('timePeriod').value);
+
+  const dateTo = new Date();
+  const dateFrom = new Date();
+  dateFrom.setDate(dateTo.getDate() - days);
+
+  const fmt = d => `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+
+  articles = [];
+  glossaryTerms = {};
+  analyzedCount = 0;
+  searchAborted = false;
+  currentFilter = "all";
+
+  document.getElementById('searchBtn').style.display = 'none';
+  document.getElementById('stopBtn').style.display = 'inline-flex';
+  document.getElementById('searchProgress').style.display = 'block';
+  document.getElementById('statsSection').style.display = 'flex';
+  document.getElementById('searchInfo').textContent = '正在检索...';
+
+  const enJournals = journals.filter(j => /^[a-zA-Z]/.test(j));
+  const totalSteps = enJournals.length;
+  let completedSteps = 0;
+
+  // Search English journals via PubMed
+  for (const journal of enJournals) {
+    if (searchAborted) break;
+    updateProgress(completedSteps, totalSteps, `正在检索: ${journal}`);
+
+    try {
+      const results = await searchPubMed(journal, fmt(dateFrom), fmt(dateTo));
+      articles.push(...results);
+      // Rate limit: small delay between requests
+      await new Promise(r => setTimeout(r, 400));
+    } catch (err) {
+      console.error(`Error searching ${journal}:`, err);
+      showToast(`检索 ${journal} 失败: ${err.message}`, 'error');
+    }
+
+    completedSteps++;
+    updateProgress(completedSteps, totalSteps, `已完成 ${completedSteps}/${totalSteps} 个期刊`);
+    updateStats();
+    renderResults();
+  }
+
+  // Show Chinese journal links
+  showCnJournalLinks(days);
+
+  // AI Analysis
+  if (s.apiKey && articles.length > 0) {
+    document.getElementById('searchInfo').textContent = '正在进行AI分析...';
+    for (let i = 0; i < articles.length; i++) {
+      if (searchAborted) break;
+      if (articles[i].abstract === 'No abstract available') continue;
+
+      updateProgress(i, articles.length, `AI分析中: ${articles[i].title.substring(0, 40)}...`);
+      try {
+        const analysis = await analyzeArticle(articles[i]);
+        articles[i].titleCn = analysis.titleCn || '';
+        articles[i].methodSummary = analysis.methodSummary || '';
+        articles[i].glossary = analysis.glossary || [];
+        articles[i].analyzed = true;
+        analyzedCount++;
+
+        // Merge glossary
+        (analysis.glossary || []).forEach(term => {
+          if (term.en && term.cn) {
+            glossaryTerms[term.en.toLowerCase()] = { en: term.en, cn: term.cn, source: articles[i].journal };
+          }
+        });
+
+        updateStats();
+        renderResults();
+        // Rate limit
+        await new Promise(r => setTimeout(r, 500));
+      } catch (err) {
+        console.error(`AI analysis error:`, err);
+        showToast(`AI分析失败: ${err.message}`, 'error');
+        if (err.message.includes('API Key') || err.message.includes('401') || err.message.includes('403')) break;
+      }
+    }
+  } else if (!s.apiKey) {
+    showToast('未配置API Key，跳过AI分析', 'info');
+  }
+
+  document.getElementById('searchBtn').style.display = 'inline-flex';
+  document.getElementById('stopBtn').style.display = 'none';
+  document.getElementById('searchProgress').style.display = 'none';
+  document.getElementById('searchInfo').textContent = `检索完成：共 ${articles.length} 篇文献，${analyzedCount} 篇已AI分析`;
+  updateStats();
+  renderResults();
+
+  if (articles.length > 0) {
+    showToast(`检索完成，共找到 ${articles.length} 篇文献`, 'success');
+  } else {
+    showToast('该时间段内未检索到文献，尝试扩大时间范围', 'info');
+  }
+}
+
+function stopSearch() {
+  searchAborted = true;
+  showToast('正在停止检索...', 'info');
+}
+
+function updateProgress(current, total, text) {
+  const pct = total > 0 ? Math.round((current / total) * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = text;
+}
+
+function updateStats() {
+  document.getElementById('statTotal').textContent = articles.length;
+  const journals = new Set(articles.map(a => a.journal));
+  document.getElementById('statJournals').textContent = journals.size;
+  document.getElementById('statAnalyzed').textContent = analyzedCount;
+  document.getElementById('statTerms').textContent = Object.keys(glossaryTerms).length;
+}
+
+// ============ Chinese Journal Links ============
+function showCnJournalLinks(days) {
+  const section = document.getElementById('cnJournalSection');
+  const container = document.getElementById('cnJournalLinks');
+  section.style.display = 'block';
+  container.innerHTML = '';
+
+  CN_JOURNALS.forEach(j => {
+    const card = document.createElement('div');
+    card.className = 'cn-link-card';
+    card.innerHTML = `
+      <span class="name">${j.name}</span>
+      <span>
+        <a href="${j.cnki}" target="_blank">CNKI</a>
+        &nbsp;|&nbsp;
+        <a href="${j.wanfang}" target="_blank">万方</a>
+      </span>`;
+    container.appendChild(card);
+  });
+}
+
+// ============ Rendering ============
+function renderResults() {
+  const area = document.getElementById('resultsArea');
+  if (articles.length === 0) {
+    area.innerHTML = '<div class="loading"><div class="spinner"></div><p>正在检索中...</p></div>';
+    return;
+  }
+
+  // Filter
+  const filtered = currentFilter === 'all' ? articles : articles.filter(a => a.journal === currentFilter);
+
+  // Group by journal
+  const grouped = {};
+  filtered.forEach(a => {
+    if (!grouped[a.journal]) grouped[a.journal] = [];
+    grouped[a.journal].push(a);
+  });
+
+  // Render journal filter
+  renderJournalFilter();
+
+  // Render articles
+  let html = '';
+  Object.keys(grouped).sort().forEach(journal => {
+    const arts = grouped[journal];
+    html += `<div class="articles-section"><h2>${journal} (${arts.length})</h2>`;
+    arts.forEach((a, idx) => {
+      const globalIdx = articles.indexOf(a);
+      html += renderArticleCard(a, globalIdx);
+    });
+    html += '</div>';
+  });
+
+  area.innerHTML = html;
+}
+
+function renderArticleCard(a, idx) {
+  const authorsStr = a.authors.length > 3
+    ? a.authors.slice(0, 3).join(', ') + ' et al.'
+    : a.authors.join(', ');
+  const doiLink = a.doi ? `<a href="https://doi.org/${a.doi}" target="_blank" style="color:var(--primary);text-decoration:none">DOI</a>` : '';
+  const pmidLink = a.pmid ? `<a href="https://pubmed.ncbi.nlm.nih.gov/${a.pmid}/" target="_blank" style="color:var(--primary);text-decoration:none">PubMed</a>` : '';
+
+  return `
+    <div class="article-card">
+      <div class="article-title">${escapeHtml(a.title)}</div>
+      ${a.titleCn ? `<div class="article-title-cn">${escapeHtml(a.titleCn)}</div>` : ''}
+      <div class="article-meta">
+        <span>&#128100; ${escapeHtml(authorsStr)}</span>
+        <span>&#128197; ${escapeHtml(a.pubDate)}</span>
+        <span>&#128214; ${escapeHtml(a.journal)}</span>
+        ${doiLink ? `<span>${doiLink}</span>` : ''}
+        ${pmidLink ? `<span>${pmidLink}</span>` : ''}
+      </div>
+      ${a.keywords.length > 0 ? `
+        <div class="article-keywords">
+          ${a.keywords.map(k => `<span class="keyword-tag">${escapeHtml(k)}</span>`).join('')}
+        </div>` : ''}
+      <div class="article-abstract collapsed" id="abstract-${idx}">${escapeHtml(a.abstract)}</div>
+      <div class="article-actions">
+        <button class="expand-btn" onclick="toggleAbstract(${idx})">展开摘要</button>
+        ${a.analyzed ? `<button class="expand-btn" onclick="toggleAnalysis(${idx})">查看AI分析</button>` : ''}
+        ${!a.analyzed && a.abstract !== 'No abstract available' ? `<button class="expand-btn" onclick="analyzeOne(${idx})">AI分析此文</button>` : ''}
+      </div>
+      ${a.analyzed ? `
+        <div class="ai-analysis" id="analysis-${idx}">
+          <h4>&#129302; AI分析</h4>
+          <div class="method-summary">${escapeHtml(a.methodSummary)}</div>
+          ${a.glossary.length > 0 ? `
+            <table class="glossary-table">
+              <thead><tr><th>英文术语</th><th>中文翻译</th></tr></thead>
+              <tbody>${a.glossary.map(g => `<tr><td>${escapeHtml(g.en)}</td><td>${escapeHtml(g.cn)}</td></tr>`).join('')}</tbody>
+            </table>` : ''}
+        </div>` : ''}
+    </div>`;
+}
+
+function renderJournalFilter() {
+  const filterDiv = document.getElementById('journalFilter');
+  const tagsDiv = document.getElementById('journalTags');
+  if (articles.length === 0) { filterDiv.style.display = 'none'; return; }
+
+  filterDiv.style.display = 'block';
+  const counts = {};
+  articles.forEach(a => { counts[a.journal] = (counts[a.journal] || 0) + 1; });
+
+  let html = `<span class="journal-tag ${currentFilter === 'all' ? 'active' : ''}" onclick="setFilter('all')">全部<span class="count">(${articles.length})</span></span>`;
+  Object.keys(counts).sort().forEach(j => {
+    html += `<span class="journal-tag ${currentFilter === j ? 'active' : ''}" onclick="setFilter('${escapeHtml(j)}')">${escapeHtml(j)}<span class="count">(${counts[j]})</span></span>`;
+  });
+  tagsDiv.innerHTML = html;
+}
+
+function setFilter(journal) {
+  currentFilter = journal;
+  renderResults();
+}
+
+function toggleAbstract(idx) {
+  const el = document.getElementById('abstract-' + idx);
+  if (el) el.classList.toggle('collapsed');
+}
+
+function toggleAnalysis(idx) {
+  const el = document.getElementById('analysis-' + idx);
+  if (el) el.classList.toggle('active');
+}
+
+async function analyzeOne(idx) {
+  const s = getSettings();
+  if (!s.apiKey) { showToast('请先配置API Key', 'error'); return; }
+
+  const a = articles[idx];
+  showToast('正在分析...', 'info');
+  try {
+    const analysis = await analyzeArticle(a);
+    articles[idx].titleCn = analysis.titleCn || '';
+    articles[idx].methodSummary = analysis.methodSummary || '';
+    articles[idx].glossary = analysis.glossary || [];
+    articles[idx].analyzed = true;
+    analyzedCount++;
+    (analysis.glossary || []).forEach(term => {
+      if (term.en && term.cn) {
+        glossaryTerms[term.en.toLowerCase()] = { en: term.en, cn: term.cn, source: a.journal };
+      }
+    });
+    updateStats();
+    renderResults();
+    showToast('分析完成', 'success');
+  } catch (err) {
+    showToast('分析失败: ' + err.message, 'error');
+  }
+}
+
+// ============ Glossary ============
+function showGlossary() {
+  const overlay = document.getElementById('glossaryOverlay');
+  overlay.classList.add('active');
+  const tbody = document.getElementById('glossaryBody');
+  const emptyMsg = document.getElementById('glossaryEmpty');
+  const terms = Object.values(glossaryTerms).sort((a, b) => a.en.localeCompare(b.en));
+  if (terms.length > 0) {
+    tbody.innerHTML = terms.map(t => `<tr><td>${escapeHtml(t.en)}</td><td>${escapeHtml(t.cn)}</td><td>${escapeHtml(t.source)}</td></tr>`).join('');
+    document.getElementById('glossaryTable').style.display = '';
+    emptyMsg.style.display = 'none';
+  } else {
+    tbody.innerHTML = '';
+    document.getElementById('glossaryTable').style.display = 'none';
+    emptyMsg.style.display = 'block';
+  }
+}
+
+function closeGlossary() {
+  document.getElementById('glossaryOverlay').classList.remove('active');
+}
+
+// ============ Export ============
+function exportMarkdown() {
+  if (articles.length === 0) { showToast('暂无文献数据可导出', 'error'); return; }
+
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  const days = document.getElementById('timePeriod').value;
+  const periodName = { '1': '日报', '3': '三日报', '7': '周报', '30': '月报' }[days] || '报告';
+
+  let md = `# 口腔医学文献${periodName}\n\n`;
+  md += `> 生成日期：${dateStr} | 检索范围：过去${days}天 | 共${articles.length}篇文献\n\n`;
+  md += `---\n\n`;
+
+  // Group by journal
+  const grouped = {};
+  articles.forEach(a => {
+    if (!grouped[a.journal]) grouped[a.journal] = [];
+    grouped[a.journal].push(a);
+  });
+
+  Object.keys(grouped).sort().forEach(journal => {
+    md += `## ${journal}\n\n`;
+    grouped[journal].forEach((a, i) => {
+      md += `### ${i + 1}. ${a.title}\n\n`;
+      if (a.titleCn) md += `**中文标题**: ${a.titleCn}\n\n`;
+      md += `- **作者**: ${a.authors.join(', ')}\n`;
+      md += `- **期刊**: ${a.journal}\n`;
+      md += `- **发表日期**: ${a.pubDate}\n`;
+      if (a.doi) md += `- **DOI**: [${a.doi}](https://doi.org/${a.doi})\n`;
+      if (a.pmid) md += `- **PubMed**: [${a.pmid}](https://pubmed.ncbi.nlm.nih.gov/${a.pmid}/)\n`;
+      if (a.keywords.length > 0) md += `- **关键词**: ${a.keywords.join(', ')}\n`;
+      md += `\n`;
+      md += `**摘要 (Abstract)**:\n\n${a.abstract}\n\n`;
+      if (a.methodSummary) md += `**主要内容和方法**:\n\n${a.methodSummary}\n\n`;
+      if (a.glossary && a.glossary.length > 0) {
+        md += `**专业术语**:\n\n`;
+        md += `| 英文 | 中文 |\n|------|------|\n`;
+        a.glossary.forEach(g => { md += `| ${g.en} | ${g.cn} |\n`; });
+        md += `\n`;
+      }
+      md += `---\n\n`;
+    });
+  });
+
+  // Global glossary
+  const terms = Object.values(glossaryTerms).sort((a, b) => a.en.localeCompare(b.en));
+  if (terms.length > 0) {
+    md += `## 专业名词中英文对照表\n\n`;
+    md += `| 英文 | 中文 | 来源 |\n|------|------|------|\n`;
+    terms.forEach(t => { md += `| ${t.en} | ${t.cn} | ${t.source} |\n`; });
+    md += `\n`;
+  }
+
+  // Chinese journal notice
+  md += `## 中文期刊\n\n`;
+  md += `以下中文期刊请通过 CNKI 或万方数据库手动查阅：\n\n`;
+  CN_JOURNALS.forEach(j => {
+    md += `- **${j.name}**: [CNKI](${j.cnki}) | [万方](${j.wanfang})\n`;
+  });
+
+  // Download
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `口腔文献${periodName}_${dateStr}.md`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('报告已下载', 'success');
+}
+
+// ============ Utils ============
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 4000);
+}
+
+// ============ Init ============
+loadSettings();
+</script>
+</body>
+</html>
